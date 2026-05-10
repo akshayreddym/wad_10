@@ -1,12 +1,10 @@
-let currentUser = null;
-let cart = [];
-const users = [];
+let currentUser = null, cart = [], users = [];
 
 const products = [
   { id: 1, name: "Running Shoes", category: "Footwear",    price: 59.99, emoji: "👟" },
   { id: 2, name: "Denim Jacket",  category: "Clothing",    price: 49.99, emoji: "🧥" },
   { id: 3, name: "Sunglasses",    category: "Accessories", price: 24.99, emoji: "🕶️" },
-  { id: 4, name: "Backpack",      category: "Bags",        price: 39.99, emoji: "🎒" },
+  { id: 4, name: "Backpack",      category: "Bags",        price: 39.99, emoji: "🎒" }
 ];
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -20,14 +18,41 @@ function showPage(name) {
   if (name === "cart") renderCart();
 }
 
+// ===== VALIDATION =====
+function validatePassword(password) {
+  if (password.length < 6) {
+    alert("Password must be at least 6 characters.");
+    return false;
+  }
+  if (password.length > 15) {
+    alert("Password must not exceed 15 characters.");
+    return false;
+  }
+  return true;
+}
+
+function validateEmail(email) {
+  if (!email.includes("@") || !email.includes(".")) {
+    alert("Enter a valid email address.");
+    return false;
+  }
+  return true;
+}
+
+// ===== AUTH =====
 function handleRegister(e) {
   e.preventDefault();
   const name     = document.getElementById("regName").value.trim();
   const email    = document.getElementById("regEmail").value.trim();
   const password = document.getElementById("regPassword").value;
-  if (users.find(u => u.email === email)) { showToast("Email already registered!"); return; }
+
+  if (name === "") { alert("Name is required."); return; }
+  if (!validateEmail(email)) return;
+  if (!validatePassword(password)) return;
+  if (users.find(u => u.email === email)) { alert("Email already registered!"); return; }
+
   users.push({ name, email, password });
-  showToast("Registered! Please login.");
+  alert("Registered successfully! Please login.");
   showPage("login");
   e.target.reset();
 }
@@ -36,12 +61,16 @@ function handleLogin(e) {
   e.preventDefault();
   const email    = document.getElementById("loginEmail").value.trim();
   const password = document.getElementById("loginPassword").value;
+
+  if (!validateEmail(email)) return;
+  if (!validatePassword(password)) return;
+
   const user = users.find(u => u.email === email && u.password === password);
-  if (!user) { showToast("Invalid email or password."); return; }
+  if (!user) { alert("Invalid email or password."); return; }
+
   currentUser = user;
   document.getElementById("authLink").textContent = "Logout";
   document.getElementById("authLink").setAttribute("onclick", "logout()");
-  showToast("Welcome, " + user.name + "!");
   showPage("catalog");
   e.target.reset();
 }
@@ -55,85 +84,53 @@ function logout() {
   showPage("login");
 }
 
+// ===== CATALOG =====
 function renderProducts() {
   document.getElementById("productGrid").innerHTML = products.map(p => `
     <div class="col">
-      <div class="card h-100 text-center">
-        <div class="card-body">
-          <div class="product-img">${p.emoji}</div>
-          <h6 class="card-title mt-2">${p.name}</h6>
-          <p class="text-muted small">${p.category}</p>
-          <p class="text-danger fw-bold">$${p.price.toFixed(2)}</p>
-        </div>
-        <div class="card-footer">
-          <button class="btn btn-dark btn-sm w-100" onclick="addToCart(${p.id})">Add to Cart</button>
-        </div>
+      <div class="card h-100 text-center p-2">
+        <div style="font-size:40px">${p.emoji}</div>
+        <b>${p.name}</b>
+        <small class="text-muted">${p.category}</small>
+        <p class="text-danger fw-bold">$${p.price}</p>
+        <button class="btn btn-dark btn-sm" onclick="addToCart(${p.id})">Add to Cart</button>
       </div>
-    </div>
-  `).join("");
+    </div>`).join("");
 }
 
-function addToCart(productId) {
-  if (!currentUser) { showToast("Please login to add items."); return; }
-  const product  = products.find(p => p.id === productId);
-  const existing = cart.find(i => i.product.id === productId);
-  existing ? existing.qty++ : cart.push({ product, qty: 1 });
+// ===== CART =====
+function addToCart(id) {
+  if (!currentUser) { alert("Please login first!"); return; }
+  let item = cart.find(i => i.product.id === id);
+  item ? item.qty++ : cart.push({ product: products.find(p => p.id === id), qty: 1 });
   updateCartCount();
-  showToast(product.name + " added to cart!");
+  alert("Added to cart!");
 }
 
 function updateCartCount() {
   document.getElementById("cartCount").textContent = cart.reduce((s, i) => s + i.qty, 0);
 }
 
-function changeQty(productId, delta) {
-  const item = cart.find(i => i.product.id === productId);
-  if (!item) return;
+function changeQty(id, delta) {
+  let item = cart.find(i => i.product.id === id);
   item.qty += delta;
-  if (item.qty <= 0) cart = cart.filter(i => i.product.id !== productId);
-  updateCartCount();
-  renderCart();
-}
-
-function removeFromCart(productId) {
-  cart = cart.filter(i => i.product.id !== productId);
+  if (item.qty <= 0) cart = cart.filter(i => i.product.id !== id);
   updateCartCount();
   renderCart();
 }
 
 function renderCart() {
-  const container = document.getElementById("cartItems");
-  if (cart.length === 0) {
-    container.innerHTML = `<div class="alert alert-secondary">🛒 Your cart is empty.</div>`;
-    return;
-  }
-  container.innerHTML = cart.map(item => `
-    <div class="card mb-2">
-      <div class="card-body d-flex align-items-center gap-3">
-        <span style="font-size:32px">${item.product.emoji}</span>
+  document.getElementById("cartItems").innerHTML = cart.length === 0
+    ? `<div class="alert alert-secondary">Cart is empty.</div>`
+    : cart.map(i => `
+      <div class="card mb-2 p-2 d-flex flex-row align-items-center gap-3">
+        <span style="font-size:30px">${i.product.emoji}</span>
         <div class="flex-grow-1">
-          <strong>${item.product.name}</strong>
-          <div class="text-muted small">$${item.product.price.toFixed(2)} each</div>
+          <b>${i.product.name}</b>
+          <div class="text-muted">$${i.product.price}</div>
         </div>
-        <div class="d-flex align-items-center gap-2">
-          <button class="btn btn-outline-secondary btn-sm" onclick="changeQty(${item.product.id}, -1)">−</button>
-          <span>${item.qty}</span>
-          <button class="btn btn-outline-secondary btn-sm" onclick="changeQty(${item.product.id}, +1)">+</button>
-        </div>
-        <strong class="text-danger">$${(item.product.price * item.qty).toFixed(2)}</strong>
-        <button class="btn btn-outline-danger btn-sm" onclick="removeFromCart(${item.product.id})">✕</button>
-      </div>
-    </div>
-  `).join("");
-}
-
-function showToast(msg) {
-  document.getElementById("toastMsg").textContent = msg;
-  const toastEl = document.getElementById("toast");
-  const toast = new bootstrap.Toast(toastEl, { delay: 2500 });
-  toast.show();
-}
-
-function hideToast() {
-  bootstrap.Toast.getInstance(document.getElementById("toast"))?.hide();
+        <button class="btn btn-outline-secondary btn-sm" onclick="changeQty(${i.product.id},-1)">−</button>
+        <span>${i.qty}</span>
+        <button class="btn btn-outline-secondary btn-sm" onclick="changeQty(${i.product.id},+1)">+</button>
+      </div>`).join("");
 }
