@@ -1,0 +1,24 @@
+###
+GET http://localhost:8080/users
+###
+GET http://localhost:8080/users/300
+###
+POST http://localhost:8080/user
+Content-Type: application/json
+
+{
+  "id": 300,
+  "name": "Akshay",
+  "age": 20
+}
+###
+PUT http://localhost:8080/user/100
+Content-Type: application/json
+
+{
+  "id": 100,
+  "name": "Ravi Kumar",
+  "age": 25
+}
+###
+DELETE http://localhost:8080/user/200
